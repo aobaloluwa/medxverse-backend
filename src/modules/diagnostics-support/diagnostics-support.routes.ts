@@ -1,9 +1,17 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { diagnosticsSupportController } from './diagnostics-support.controller.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+});
 
 const router = Router();
 
 router.get('/stats', (req, res, next) => diagnosticsSupportController.getStats(req, res, next));
+
+router.post('/upload', upload.single('file'), (req, res, next) => diagnosticsSupportController.uploadImage(req, res, next));
 
 router.post('/pathology', (req, res, next) => diagnosticsSupportController.createPathology(req, res, next));
 router.get('/pathology', (req, res, next) => diagnosticsSupportController.getPathology(req, res, next));

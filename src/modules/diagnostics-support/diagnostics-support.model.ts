@@ -29,6 +29,7 @@ const PathologyReportSchema = new Schema<IPathologyReportDocument>(
     microscopicDescription: { type: String, trim: true },
     pathologistImpression: { type: String, trim: true },
     pathologistId: { type: Schema.Types.ObjectId, ref: 'User' },
+    histologySlideUrls: [{ type: String, trim: true }],
     receivedAt: { type: Date, default: Date.now, required: true },
     reportedAt: { type: Date },
   },
@@ -46,6 +47,7 @@ const CardiacDiagnosticReportSchema = new Schema<ICardiacDiagnosticReportDocumen
     valvularStatus: { type: String, trim: true },
     wallMotionSummary: { type: String, trim: true },
     impression: { type: String, required: true, trim: true },
+    resultImageUrls: [{ type: String, trim: true }],
     recordedAt: { type: Date, default: Date.now, required: true },
   },
   { timestamps: true }

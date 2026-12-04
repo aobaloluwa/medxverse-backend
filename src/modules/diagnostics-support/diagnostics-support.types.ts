@@ -43,6 +43,7 @@ export interface IPathologyReport {
   microscopicDescription?: string;
   pathologistImpression?: string;
   pathologistId?: Types.ObjectId;
+  histologySlideUrls?: string[];
   receivedAt: Date;
   reportedAt?: Date;
 }
@@ -62,6 +63,7 @@ export interface ICardiacDiagnosticReport {
   valvularStatus?: string;
   wallMotionSummary?: string;
   impression: string;
+  resultImageUrls?: string[];
   recordedAt: Date;
 }
 
@@ -139,6 +141,7 @@ export interface CreatePathologyInput {
   microscopicDescription?: string;
   pathologistImpression?: string;
   pathologistId?: string;
+  histologySlideUrls?: string[];
 }
 
 export interface CreateCardiacReportInput {
@@ -151,6 +154,7 @@ export interface CreateCardiacReportInput {
   valvularStatus?: string;
   wallMotionSummary?: string;
   impression: string;
+  resultImageUrls?: string[];
 }
 
 export interface CreateCssdBatchInput {
