@@ -6,6 +6,17 @@ import {
   ReferralStatus,
 } from './referrals.types.js';
 
+const VitalSignsSnapshotSchema = new Schema(
+  {
+    bp: { type: String, trim: true },
+    hr: { type: String, trim: true },
+    temp: { type: String, trim: true },
+    spo2: { type: String, trim: true },
+    bloodSugar: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
 const ReferralSchema = new Schema<IReferralDocument>(
   {
     hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
@@ -22,6 +33,10 @@ const ReferralSchema = new Schema<IReferralDocument>(
     receivingDoctorName: { type: String, trim: true },
     specialtyRequired: { type: String, required: true, trim: true },
     reason: { type: String, required: true, trim: true },
+    primaryDiagnosis: { type: String, trim: true },
+    admissionReason: { type: String, trim: true },
+    vitalSignsSnapshot: VitalSignsSnapshotSchema,
+    treatmentGiven: { type: String, trim: true },
     urgency: {
       type: String,
       enum: Object.values(ReferralUrgency),

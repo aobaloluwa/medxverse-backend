@@ -20,6 +20,14 @@ export enum ReferralStatus {
   CANCELLED = 'CANCELLED',
 }
 
+export interface VitalSignsSnapshot {
+  bp?: string;
+  hr?: string;
+  temp?: string;
+  spo2?: string;
+  bloodSugar?: string;
+}
+
 export interface IReferral {
   hospitalId: Types.ObjectId;
   patientId: Types.ObjectId;
@@ -30,6 +38,10 @@ export interface IReferral {
   receivingDoctorName?: string;
   specialtyRequired: string;
   reason: string;
+  primaryDiagnosis?: string;
+  admissionReason?: string;
+  vitalSignsSnapshot?: VitalSignsSnapshot;
+  treatmentGiven?: string;
   urgency: ReferralUrgency;
   status: ReferralStatus;
   notes?: string;
@@ -54,6 +66,10 @@ export interface CreateReferralInput {
   receivingDoctorName?: string;
   specialtyRequired: string;
   reason: string;
+  primaryDiagnosis?: string;
+  admissionReason?: string;
+  vitalSignsSnapshot?: VitalSignsSnapshot;
+  treatmentGiven?: string;
   urgency?: ReferralUrgency;
   notes?: string;
   transportRequired?: boolean;
