@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { BranchModel, RoleModel, AuditEventModel, DeviceSessionModel } from './administration.model.js';
+import { BranchModel, RoleModel, AuditEventModel, DeviceSessionModel, SystemSettingModel, FormTemplateModel } from './administration.model.js';
 import {
   CreateBranchInput,
   CreateRoleInput,
@@ -9,6 +9,8 @@ import {
   IRoleDocument,
   IAuditEventDocument,
   IDeviceSessionDocument,
+  ISystemSettingDocument,
+  IFormTemplateDocument,
 } from './administration.types.js';
 
 export class AdministrationService {
@@ -90,6 +92,46 @@ export class AdministrationService {
     ).exec();
 
     return result.modifiedCount > 0;
+  }
+
+  public async getSystemSettings(hospitalId: string): Promise<ISystemSettingDocument[]> {
+    return SystemSettingModel.find({ hospitalId }).exec();
+  }
+
+  public async updateSystemSetting(
+    hospitalId: string,
+    key: string,
+    valueJson: any,
+    updatedBy: string,
+    scope: string = 'global'
+  ): Promise<ISystemSettingDocument> {
+    return SystemSettingModel.findOneAndUpdate(
+      { hospitalId: new Types.ObjectId(hospitalId), key },
+      { $set: { valueJson, scope, updatedBy: new Types.ObjectId(updatedBy) } },
+      { new: true, upsert: true }
+    );
+  }
+
+  public async getFormTemplates(hospitalId: string): Promise<IFormTemplateDocument[]> {
+    return FormTemplateModel.find({ hospitalId }).sort({ name: 1, version: -1 }).exec();
+  }
+
+  public async createFormTemplate(
+    hospitalId: string,
+    name: string,
+    module: string,
+    version: string,
+    schemaJson: any,
+    status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' = 'DRAFT'
+  ): Promise<IFormTemplateDocument> {
+    return FormTemplateModel.create({
+      hospitalId: new Types.ObjectId(hospitalId),
+      name,
+      module,
+      version,
+      schemaJson,
+      status,
+    });
   }
 }
 

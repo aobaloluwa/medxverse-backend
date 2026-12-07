@@ -49,6 +49,40 @@ export interface INotificationDocument extends INotification, Document {
   updatedAt: Date;
 }
 
+export interface INotificationTemplate {
+  hospitalId: Types.ObjectId;
+  name: string;
+  channel: NotificationChannel;
+  subject?: string;
+  bodyTemplate: string;
+  variables: string[];
+}
+
+export interface INotificationTemplateDocument extends INotificationTemplate, Document {
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface INotificationCampaign {
+  hospitalId: Types.ObjectId;
+  name: string;
+  templateId: Types.ObjectId;
+  targetAudience: string; // e.g. 'all_patients', 'staff', 'specific_segment'
+  status: 'DRAFT' | 'SCHEDULED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  scheduledAt?: Date;
+  completedAt?: Date;
+  stats?: {
+    sent: number;
+    delivered: number;
+    failed: number;
+  };
+}
+
+export interface INotificationCampaignDocument extends INotificationCampaign, Document {
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface CreateNotificationInput {
   hospitalId: string;
   recipientId: string;

@@ -39,4 +39,20 @@ router.patch('/sessions/:id/revoke', (req, res, next) =>
   administrationController.revokeDeviceSession(req, res, next)
 );
 
+// System Settings
+router.get('/settings', (req, res, next) =>
+  administrationController.getSystemSettings(req, res, next)
+);
+router.patch('/settings', (req, res, next) =>
+  administrationController.updateSystemSetting(req, res, next)
+);
+
+// Form Templates
+router.get('/form-templates', (req, res, next) =>
+  administrationController.getFormTemplates(req, res, next)
+);
+router.post('/form-templates', (req, res, next) =>
+  administrationController.createFormTemplate(req, res, next)
+);
+
 export default router;

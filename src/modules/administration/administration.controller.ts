@@ -133,6 +133,55 @@ export class AdministrationController {
       next(error);
     }
   }
+
+  public async getSystemSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+      const settings = await administrationService.getSystemSettings(hospitalId);
+      res.status(200).json({ success: true, data: settings });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async updateSystemSetting(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+      const { key, valueJson, scope } = req.body;
+      const updatedBy = authReq.user._id;
+
+      const setting = await administrationService.updateSystemSetting(hospitalId, key, valueJson, updatedBy, scope);
+      res.status(200).json({ success: true, data: setting });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async getFormTemplates(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+      const templates = await administrationService.getFormTemplates(hospitalId);
+      res.status(200).json({ success: true, data: templates });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async createFormTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+      const { name, module, version, schemaJson, status } = req.body;
+
+      const template = await administrationService.createFormTemplate(hospitalId, name, module, version, schemaJson, status);
+      res.status(201).json({ success: true, data: template });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const administrationController = new AdministrationController();

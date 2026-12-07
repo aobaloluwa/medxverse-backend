@@ -5,6 +5,8 @@ import {
   IAuditEventDocument,
   IDeviceSessionDocument,
   AuditAction,
+  ISystemSettingDocument,
+  IFormTemplateDocument,
 } from './administration.types.js';
 
 const BranchSchema = new Schema<IBranchDocument>(
@@ -71,3 +73,34 @@ export const DeviceSessionModel = model<IDeviceSessionDocument>(
   'DeviceSession',
   DeviceSessionSchema
 );
+
+const SystemSettingSchema = new Schema<ISystemSettingDocument>(
+  {
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    key: { type: String, required: true, trim: true },
+    valueJson: { type: Schema.Types.Mixed, required: true },
+    scope: { type: String, required: true, default: 'global' },
+    updatedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true }
+);
+
+SystemSettingSchema.index({ hospitalId: 1, key: 1 }, { unique: true });
+
+export const SystemSettingModel = model<ISystemSettingDocument>('SystemSetting', SystemSettingSchema);
+
+const FormTemplateSchema = new Schema<IFormTemplateDocument>(
+  {
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    module: { type: String, required: true, trim: true },
+    version: { type: String, required: true, default: '1.0' },
+    schemaJson: { type: Schema.Types.Mixed, required: true },
+    status: { type: String, enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], default: 'DRAFT' },
+  },
+  { timestamps: true }
+);
+
+FormTemplateSchema.index({ hospitalId: 1, name: 1, version: 1 }, { unique: true });
+
+export const FormTemplateModel = model<IFormTemplateDocument>('FormTemplate', FormTemplateSchema);

@@ -5,6 +5,8 @@ import {
   NotificationPriority,
   NotificationChannel,
   NotificationStatus,
+  INotificationTemplateDocument,
+  INotificationCampaignDocument,
 } from './notifications.types.js';
 
 const NotificationSchema = new Schema<INotificationDocument>(
@@ -55,3 +57,37 @@ export const NotificationModel = model<INotificationDocument>(
   'Notification',
   NotificationSchema
 );
+
+const NotificationTemplateSchema = new Schema<INotificationTemplateDocument>(
+  {
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    channel: { type: String, enum: Object.values(NotificationChannel), required: true },
+    subject: { type: String, trim: true },
+    bodyTemplate: { type: String, required: true },
+    variables: [{ type: String }],
+  },
+  { timestamps: true }
+);
+
+export const NotificationTemplateModel = model<INotificationTemplateDocument>('NotificationTemplate', NotificationTemplateSchema);
+
+const NotificationCampaignSchema = new Schema<INotificationCampaignDocument>(
+  {
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    templateId: { type: Schema.Types.ObjectId, ref: 'NotificationTemplate', required: true },
+    targetAudience: { type: String, required: true },
+    status: { type: String, enum: ['DRAFT', 'SCHEDULED', 'RUNNING', 'COMPLETED', 'FAILED'], default: 'DRAFT' },
+    scheduledAt: { type: Date },
+    completedAt: { type: Date },
+    stats: {
+      sent: { type: Number, default: 0 },
+      delivered: { type: Number, default: 0 },
+      failed: { type: Number, default: 0 },
+    },
+  },
+  { timestamps: true }
+);
+
+export const NotificationCampaignModel = model<INotificationCampaignDocument>('NotificationCampaign', NotificationCampaignSchema);

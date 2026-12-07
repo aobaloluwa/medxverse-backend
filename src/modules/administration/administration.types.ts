@@ -102,3 +102,30 @@ export interface GetAuditLogsQuery {
   action?: AuditAction;
   resource?: string;
 }
+
+export interface ISystemSetting {
+  hospitalId: Types.ObjectId;
+  key: string;
+  valueJson: any;
+  scope: string; // e.g. 'global', 'department'
+  updatedBy: Types.ObjectId;
+}
+
+export interface ISystemSettingDocument extends ISystemSetting, Document {
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IFormTemplate {
+  hospitalId: Types.ObjectId;
+  name: string;
+  module: string;
+  version: string;
+  schemaJson: any;
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+}
+
+export interface IFormTemplateDocument extends IFormTemplate, Document {
+  createdAt: Date;
+  updatedAt: Date;
+}
