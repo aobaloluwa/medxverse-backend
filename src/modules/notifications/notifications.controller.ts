@@ -205,6 +205,46 @@ export class NotificationController {
       next(error);
     }
   }
+
+  public async getCampaigns(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+
+      const campaigns = await notificationService.getCampaigns(hospitalId);
+
+      res.status(200).json({
+        success: true,
+        data: campaigns,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async createCampaign(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const hospitalId = authReq.user.hospitalId;
+
+      const campaign = await notificationService.createCampaign(hospitalId, req.body);
+
+      res.status(201).json({
+        success: true,
+        data: campaign,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const notificationController = new NotificationController();

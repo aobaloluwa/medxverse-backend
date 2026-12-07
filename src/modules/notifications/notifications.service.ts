@@ -1,10 +1,12 @@
-import { NotificationModel } from './notifications.model.js';
+import { Types } from 'mongoose';
+import { NotificationModel, NotificationCampaignModel, NotificationTemplateModel } from './notifications.model.js';
 import {
   CreateNotificationInput,
   GetNotificationsQuery,
   INotificationDocument,
   NotificationStatus,
   PaginatedNotifications,
+  INotificationCampaignDocument,
 } from './notifications.types.js';
 
 export class NotificationService {
@@ -143,6 +145,21 @@ export class NotificationService {
     }).exec();
 
     return result.deletedCount > 0;
+  }
+
+  public async getCampaigns(hospitalId: string): Promise<INotificationCampaignDocument[]> {
+    return NotificationCampaignModel.find({ hospitalId })
+      .populate('templateId')
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .exec();
+  }
+
+  public async createCampaign(hospitalId: string, data: Partial<INotificationCampaignDocument>): Promise<INotificationCampaignDocument> {
+    return NotificationCampaignModel.create({
+      ...data,
+      hospitalId: new Types.ObjectId(hospitalId)
+    });
   }
 }
 

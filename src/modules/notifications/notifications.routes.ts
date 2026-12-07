@@ -14,4 +14,7 @@ router.patch('/read-all', (req, res, next) => notificationController.markAllAsRe
 router.patch('/:id/read', (req, res, next) => notificationController.markAsRead(req, res, next));
 router.delete('/:id', (req, res, next) => notificationController.deleteNotification(req, res, next));
 
+router.get('/campaigns', (req, res, next) => notificationController.getCampaigns(req, res, next));
+router.post('/campaigns', (req, res, next) => notificationController.createCampaign(req, res, next));
+
 export default router;
