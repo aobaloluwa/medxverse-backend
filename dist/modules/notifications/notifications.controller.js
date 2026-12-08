@@ -145,5 +145,33 @@ export class NotificationController {
             next(error);
         }
     }
+    async getCampaigns(req, res, next) {
+        try {
+            const authReq = req;
+            const hospitalId = authReq.user.hospitalId;
+            const campaigns = await notificationService.getCampaigns(hospitalId);
+            res.status(200).json({
+                success: true,
+                data: campaigns,
+            });
+        }
+        catch (error) {
+            next(error);
+        }
+    }
+    async createCampaign(req, res, next) {
+        try {
+            const authReq = req;
+            const hospitalId = authReq.user.hospitalId;
+            const campaign = await notificationService.createCampaign(hospitalId, req.body);
+            res.status(201).json({
+                success: true,
+                data: campaign,
+            });
+        }
+        catch (error) {
+            next(error);
+        }
+    }
 }
 export const notificationController = new NotificationController();

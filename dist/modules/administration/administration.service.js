@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { BranchModel, RoleModel, AuditEventModel, DeviceSessionModel } from './administration.model.js';
+import { BranchModel, RoleModel, AuditEventModel, DeviceSessionModel, SystemSettingModel, FormTemplateModel } from './administration.model.js';
 export class AdministrationService {
     async createBranch(input) {
         return BranchModel.create({
@@ -61,6 +61,25 @@ export class AdministrationService {
     async revokeDeviceSession(sessionId, hospitalId) {
         const result = await DeviceSessionModel.updateOne({ _id: sessionId, hospitalId }, { $set: { isRevoked: true } }).exec();
         return result.modifiedCount > 0;
+    }
+    async getSystemSettings(hospitalId) {
+        return SystemSettingModel.find({ hospitalId }).exec();
+    }
+    async updateSystemSetting(hospitalId, key, valueJson, updatedBy, scope = 'global') {
+        return SystemSettingModel.findOneAndUpdate({ hospitalId: new Types.ObjectId(hospitalId), key }, { $set: { valueJson, scope, updatedBy: new Types.ObjectId(updatedBy) } }, { new: true, upsert: true });
+    }
+    async getFormTemplates(hospitalId) {
+        return FormTemplateModel.find({ hospitalId }).sort({ name: 1, version: -1 }).exec();
+    }
+    async createFormTemplate(hospitalId, name, module, version, schemaJson, status = 'DRAFT') {
+        return FormTemplateModel.create({
+            hospitalId: new Types.ObjectId(hospitalId),
+            name,
+            module,
+            version,
+            schemaJson,
+            status,
+        });
     }
 }
 export const administrationService = new AdministrationService();

@@ -46,6 +46,9 @@ import supplyChainRoutes from '../modules/supply-chain/supply-chain.routes.js';
 import hrRoutes from '../modules/hr/hr.routes.js';
 import qualityComplianceRoutes from '../modules/quality-compliance/quality-compliance.routes.js';
 import systemReportsRoutes from '../modules/system-reports/system-reports.routes.js';
+import dialysisRoutes from '../modules/dialysis/dialysis.routes.js';
+import physiotherapyRoutes from '../modules/physiotherapy/physiotherapy.routes.js';
+import cssdRoutes from '../modules/cssd/cssd.routes.js';
 
 // hmo portal
 import hmsDashboardRoutes from '../modules/hms-dashboard/hms-dashboard.routes.js';
@@ -116,6 +119,9 @@ v1Router.use('/supply-chain', supplyChainRoutes);
 v1Router.use('/hr', hrRoutes);
 v1Router.use('/quality-compliance', qualityComplianceRoutes);
 v1Router.use('/system-reports', systemReportsRoutes);
+v1Router.use('/dialysis', dialysisRoutes);
+v1Router.use('/physiotherapy', physiotherapyRoutes);
+v1Router.use('/cssd', cssdRoutes);
 
 // hmo portal
 v1Router.use('/hms-dashboard', hmsDashboardRoutes);

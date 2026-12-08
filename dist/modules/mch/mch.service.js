@@ -27,6 +27,9 @@ export class MchService {
                 .populate('pncVisits.attendingStaffId', 'firstName lastName role')
                 .populate('immunizations.administeredBy', 'firstName lastName role')
                 .populate('deliveryRecord.deliveredBy', 'firstName lastName role')
+                .populate('familyPlanningRecords.administeredBy', 'firstName lastName role')
+                .populate('partographLogs.recordedBy', 'firstName lastName role')
+                .populate('growthLogs.recordedBy', 'firstName lastName role')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
@@ -47,6 +50,9 @@ export class MchService {
             .populate('pncVisits.attendingStaffId', 'firstName lastName role')
             .populate('immunizations.administeredBy', 'firstName lastName role')
             .populate('deliveryRecord.deliveredBy', 'firstName lastName role')
+            .populate('familyPlanningRecords.administeredBy', 'firstName lastName role')
+            .populate('partographLogs.recordedBy', 'firstName lastName role')
+            .populate('growthLogs.recordedBy', 'firstName lastName role')
             .exec();
     }
     async addAncVisit(recordId, hospitalId, input) {
@@ -78,6 +84,54 @@ export class MchService {
             nextDueDate: input.nextDueDate ? new Date(input.nextDueDate) : undefined,
         };
         return MchRecordModel.findOneAndUpdate({ _id: recordId, hospitalId, isActive: true }, { $push: { immunizations: immunizationEntry } }, { new: true }).exec();
+    }
+    async addFamilyPlanning(recordId, hospitalId, input) {
+        const fpEntry = {
+            ...input,
+            initiatedAt: new Date(),
+            status: 'ACTIVE',
+            administeredBy: new Types.ObjectId(input.administeredBy),
+            nextDueDate: input.nextDueDate ? new Date(input.nextDueDate) : undefined,
+        };
+        return MchRecordModel.findOneAndUpdate({ _id: recordId, hospitalId, isActive: true }, { $push: { familyPlanningRecords: fpEntry } }, { new: true }).exec();
+    }
+    async addPartograph(recordId, hospitalId, input) {
+        const partographEntry = {
+            ...input,
+            recordedAt: new Date(),
+            recordedBy: new Types.ObjectId(input.recordedBy),
+        };
+        return MchRecordModel.findOneAndUpdate({ _id: recordId, hospitalId, isActive: true }, { $push: { partographLogs: partographEntry } }, { new: true }).exec();
+    }
+    async addChildGrowth(recordId, hospitalId, input) {
+        const growthEntry = {
+            ...input,
+            recordedAt: new Date(),
+            recordedBy: new Types.ObjectId(input.recordedBy),
+        };
+        return MchRecordModel.findOneAndUpdate({ _id: recordId, hospitalId, isActive: true }, { $push: { growthLogs: growthEntry } }, { new: true }).exec();
+    }
+    async getMchStats(hospitalId) {
+        const [ancActive, deliveriesCount, fpRecords, immunizations] = await Promise.all([
+            MchRecordModel.countDocuments({ hospitalId, careType: 'ANTENATAL', pregnancyStatus: PregnancyStatus.ACTIVE, isActive: true }),
+            MchRecordModel.countDocuments({ hospitalId, deliveryRecord: { $exists: true }, isActive: true }),
+            MchRecordModel.aggregate([
+                { $match: { hospitalId: new Types.ObjectId(hospitalId), isActive: true } },
+                { $unwind: '$familyPlanningRecords' },
+                { $count: 'total' },
+            ]),
+            MchRecordModel.aggregate([
+                { $match: { hospitalId: new Types.ObjectId(hospitalId), isActive: true } },
+                { $unwind: '$immunizations' },
+                { $count: 'total' },
+            ]),
+        ]);
+        return {
+            ancActive,
+            deliveriesCount,
+            familyPlanningActive: fpRecords[0]?.total || 0,
+            immunizationDosesGiven: immunizations[0]?.total || 0,
+        };
     }
 }
 export const mchService = new MchService();

@@ -1,4 +1,5 @@
-import { NotificationModel } from './notifications.model.js';
+import { Types } from 'mongoose';
+import { NotificationModel, NotificationCampaignModel } from './notifications.model.js';
 import { NotificationStatus, } from './notifications.types.js';
 export class NotificationService {
     /**
@@ -102,6 +103,19 @@ export class NotificationService {
             hospitalId,
         }).exec();
         return result.deletedCount > 0;
+    }
+    async getCampaigns(hospitalId) {
+        return NotificationCampaignModel.find({ hospitalId })
+            .populate('templateId')
+            .sort({ createdAt: -1 })
+            .limit(50)
+            .exec();
+    }
+    async createCampaign(hospitalId, data) {
+        return NotificationCampaignModel.create({
+            ...data,
+            hospitalId: new Types.ObjectId(hospitalId)
+        });
     }
 }
 export const notificationService = new NotificationService();

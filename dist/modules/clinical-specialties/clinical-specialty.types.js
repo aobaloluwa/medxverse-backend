@@ -1,0 +1,29 @@
+export var ClinicalSpecialty;
+(function (ClinicalSpecialty) {
+    ClinicalSpecialty["INTERNAL_MEDICINE"] = "INTERNAL_MEDICINE";
+    ClinicalSpecialty["PEDIATRICS"] = "PEDIATRICS";
+    ClinicalSpecialty["NICU"] = "NICU";
+    ClinicalSpecialty["CARDIOLOGY"] = "CARDIOLOGY";
+    ClinicalSpecialty["NEUROLOGY"] = "NEUROLOGY";
+    ClinicalSpecialty["ORTHOPEDICS"] = "ORTHOPEDICS";
+    ClinicalSpecialty["ONCOLOGY"] = "ONCOLOGY";
+    ClinicalSpecialty["NEPHROLOGY_DIALYSIS"] = "NEPHROLOGY_DIALYSIS";
+    ClinicalSpecialty["UROLOGY"] = "UROLOGY";
+    ClinicalSpecialty["GASTROENTEROLOGY_ENDOSCOPY"] = "GASTROENTEROLOGY_ENDOSCOPY";
+    ClinicalSpecialty["PULMONOLOGY"] = "PULMONOLOGY";
+    ClinicalSpecialty["ENDOCRINOLOGY_DIABETES"] = "ENDOCRINOLOGY_DIABETES";
+    ClinicalSpecialty["ENT"] = "ENT";
+    ClinicalSpecialty["OPHTHALMOLOGY"] = "OPHTHALMOLOGY";
+    ClinicalSpecialty["DERMATOLOGY"] = "DERMATOLOGY";
+    ClinicalSpecialty["DENTAL"] = "DENTAL";
+    ClinicalSpecialty["PSYCHIATRY"] = "PSYCHIATRY";
+    ClinicalSpecialty["ANESTHESIOLOGY"] = "ANESTHESIOLOGY";
+    ClinicalSpecialty["PHYSIOTHERAPY"] = "PHYSIOTHERAPY";
+})(ClinicalSpecialty || (ClinicalSpecialty = {}));
+export var SpecialtyEncounterStatus;
+(function (SpecialtyEncounterStatus) {
+    SpecialtyEncounterStatus["SCHEDULED"] = "SCHEDULED";
+    SpecialtyEncounterStatus["IN_PROGRESS"] = "IN_PROGRESS";
+    SpecialtyEncounterStatus["COMPLETED"] = "COMPLETED";
+    SpecialtyEncounterStatus["CANCELLED"] = "CANCELLED";
+})(SpecialtyEncounterStatus || (SpecialtyEncounterStatus = {}));

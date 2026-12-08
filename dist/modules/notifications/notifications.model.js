@@ -40,3 +40,27 @@ const NotificationSchema = new Schema({
 NotificationSchema.index({ recipientId: 1, status: 1, createdAt: -1 });
 NotificationSchema.index({ hospitalId: 1, recipientId: 1 });
 export const NotificationModel = model('Notification', NotificationSchema);
+const NotificationTemplateSchema = new Schema({
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    channel: { type: String, enum: Object.values(NotificationChannel), required: true },
+    subject: { type: String, trim: true },
+    bodyTemplate: { type: String, required: true },
+    variables: [{ type: String }],
+}, { timestamps: true });
+export const NotificationTemplateModel = model('NotificationTemplate', NotificationTemplateSchema);
+const NotificationCampaignSchema = new Schema({
+    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    templateId: { type: Schema.Types.ObjectId, ref: 'NotificationTemplate', required: true },
+    targetAudience: { type: String, required: true },
+    status: { type: String, enum: ['DRAFT', 'SCHEDULED', 'RUNNING', 'COMPLETED', 'FAILED'], default: 'DRAFT' },
+    scheduledAt: { type: Date },
+    completedAt: { type: Date },
+    stats: {
+        sent: { type: Number, default: 0 },
+        delivered: { type: Number, default: 0 },
+        failed: { type: Number, default: 0 },
+    },
+}, { timestamps: true });
+export const NotificationCampaignModel = model('NotificationCampaign', NotificationCampaignSchema);
