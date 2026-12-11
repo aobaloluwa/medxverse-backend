@@ -276,12 +276,12 @@ export class OverviewService {
     });
 
     const patientDemographics = {
-      total: allPatientsForDemo.length > 0 ? allPatientsForDemo.length : 1750,
-      child: childCount > 0 ? childCount : 120,
-      teen: teenCount > 0 ? teenCount : 220,
-      adult: adultCount > 0 ? adultCount : 320,
-      older: olderCount > 0 ? olderCount : 420,
-      woman: womanCount > 0 ? womanCount : 520,
+      total: allPatientsForDemo.length,
+      child: childCount,
+      teen: teenCount,
+      adult: adultCount,
+      older: olderCount,
+      woman: womanCount,
     };
 
     return {
@@ -294,10 +294,10 @@ export class OverviewService {
         icuFree: Math.max(20 - Math.round(occupiedBeds * 0.15), 0),
         icuTotal: 20,
         ambulancesEnRoute: 0,
-        patientsCount: patientsCount > 0 ? patientsCount : 150,
-        staffCount: staffCount > 0 ? staffCount : 5,
-        appointmentCount: appointmentCount > 0 ? appointmentCount : 42,
-        totalRevenue: totalRevenue > 0 ? totalRevenue : 420000,
+        patientsCount,
+        staffCount,
+        appointmentCount,
+        totalRevenue,
       },
       revenueChartData,
       patientDemographics,
