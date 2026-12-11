@@ -49,6 +49,7 @@ import systemReportsRoutes from '../modules/system-reports/system-reports.routes
 import dialysisRoutes from '../modules/dialysis/dialysis.routes.js';
 import physiotherapyRoutes from '../modules/physiotherapy/physiotherapy.routes.js';
 import cssdRoutes from '../modules/cssd/cssd.routes.js';
+import overviewRoutes from '../modules/overview/overview.routes.js';
 
 // hmo portal
 import hmsDashboardRoutes from '../modules/hms-dashboard/hms-dashboard.routes.js';
@@ -122,6 +123,7 @@ v1Router.use('/system-reports', systemReportsRoutes);
 v1Router.use('/dialysis', dialysisRoutes);
 v1Router.use('/physiotherapy', physiotherapyRoutes);
 v1Router.use('/cssd', cssdRoutes);
+v1Router.use('/overview', overviewRoutes);
 
 // hmo portal
 v1Router.use('/hms-dashboard', hmsDashboardRoutes);
