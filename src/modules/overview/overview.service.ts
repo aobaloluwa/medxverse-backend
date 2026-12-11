@@ -280,7 +280,6 @@ export class OverviewService {
       child: childCount,
       teen: teenCount,
       adult: adultCount,
-      older: olderCount,
       woman: womanCount,
     };
 
