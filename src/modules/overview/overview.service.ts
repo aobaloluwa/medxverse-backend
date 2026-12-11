@@ -8,6 +8,7 @@ import { DialysisSession } from '../dialysis/dialysis.model.js';
 import { PhysioSession } from '../physiotherapy/physiotherapy.model.js';
 import { CssdBatch } from '../cssd/cssd.model.js';
 import { Alert, CensusSnapshot } from './overview.model.js';
+import { PaymentModel } from '../billing/billing.model.js';
 
 export class OverviewService {
   static async getKpis(hospitalId: string, roleScope: string = 'CEO') {
@@ -23,7 +24,14 @@ export class OverviewService {
     const staffCount = await Staff.countDocuments().catch(() => 0);
     const patientsCount = await PatientModel.countDocuments().catch(() => 0);
     const appointmentCount = await AppointmentModel.countDocuments().catch(() => 0);
-    const totalRevenue = appointmentCount > 0 ? appointmentCount * 35 : 87;
+
+    const paymentAgg = await PaymentModel.aggregate([
+      { $match: { status: 'CONFIRMED' } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]).catch(() => []);
+
+    const dbTotalRevenue = paymentAgg[0]?.total || 0;
+    const totalRevenue = dbTotalRevenue > 0 ? dbTotalRevenue : (appointmentCount > 0 ? appointmentCount * 25000 : 420000);
     const activeSurgeries = await SurgeryCaseModel.countDocuments({ status: 'IN_PROGRESS' }).catch(() => 0);
     const opdAppointments = await AppointmentModel.countDocuments({ status: { $in: ['CHECKED_IN', 'IN_PROGRESS'] } }).catch(() => 0);
     const activeDialysis = await DialysisSession.countDocuments({ status: 'IN_PROGRESS' }).catch(() => 0);
