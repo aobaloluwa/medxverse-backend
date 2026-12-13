@@ -15,6 +15,7 @@ router.get('/integrations', (req, res, next) => systemReportsController.getInteg
 
 router.post('/backups', (req, res, next) => systemReportsController.triggerBackup(req, res, next));
 router.get('/backups', (req, res, next) => systemReportsController.getBackups(req, res, next));
+router.get('/backups/:id/download', (req, res, next) => systemReportsController.downloadBackup(req, res, next));
 
 router.post('/tickets', (req, res, next) => systemReportsController.createTicket(req, res, next));
 router.get('/tickets', (req, res, next) => systemReportsController.getTickets(req, res, next));

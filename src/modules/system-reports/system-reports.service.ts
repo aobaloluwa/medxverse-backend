@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import {
   HospitalBranchModel,
   RbacRoleModel,
@@ -31,6 +31,49 @@ export class SystemReportsService {
       return new Types.ObjectId(userId);
     }
     return new Types.ObjectId('650000000000000000000001');
+  }
+
+  // --- Whole Hospital Data Export (Strictly isolated by hospitalId) ---
+  public async generateHospitalBackupJson(hospitalId: string) {
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    const db = mongoose.connection.db;
+
+    const [patients, appointments, staff, payments, inventory, branches, rbacRoles, tickets] = await Promise.all([
+      db ? db.collection('patients').find({ hospitalId: hid }).toArray().catch(() => []) : [],
+      db ? db.collection('appointments').find({ hospitalId: hid }).toArray().catch(() => []) : [],
+      db ? db.collection('staffs').find({ hospitalId: hid }).toArray().catch(() => []).catch(() => db.collection('staff').find({ hospitalId: hid }).toArray().catch(() => [])) : [],
+      db ? db.collection('billingpayments').find({ hospitalId: hid }).toArray().catch(() => []) : [],
+      db ? db.collection('inventoryitems').find({ hospitalId: hid }).toArray().catch(() => []) : [],
+      HospitalBranchModel.find({ hospitalId: hid }).lean() || [],
+      RbacRoleModel.find({ hospitalId: hid }).lean() || [],
+      SupportTicketModel.find({ hospitalId: hid }).lean() || [],
+    ]);
+
+    return {
+      backupVersion: '3.0',
+      generatedAt: new Date().toISOString(),
+      hospitalId: hid.toString(),
+      recordsCount: {
+        patients: patients.length,
+        appointments: appointments.length,
+        staff: staff.length,
+        payments: payments.length,
+        inventory: inventory.length,
+        branches: branches.length,
+        rbacRoles: rbacRoles.length,
+        tickets: tickets.length,
+      },
+      data: {
+        patients,
+        appointments,
+        staff,
+        payments,
+        inventory,
+        branches,
+        rbacRoles,
+        tickets,
+      },
+    };
   }
 
   // --- Branches ---
@@ -72,11 +115,14 @@ export class SystemReportsService {
   // --- Backups ---
   public async triggerManualBackup(hospitalId: string): Promise<IBackupLogDocument> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    const backupName = `medxverse_backup_${new Date().toISOString().slice(0, 10)}_${Date.now()}.dump`;
+    const archive = await this.generateHospitalBackupJson(hospitalId);
+    const sizeMb = Number((JSON.stringify(archive).length / (1024 * 1024)).toFixed(2));
+    const backupName = `medxverse_hospital_${hid.toString().slice(-6)}_${new Date().toISOString().slice(0, 10)}_${Date.now()}.json`;
+
     return BackupLogModel.create({
       hospitalId: hid,
       backupName,
-      sizeMb: 128.5,
+      sizeMb: Math.max(sizeMb, 0.1),
       type: 'MANUAL',
       status: 'COMPLETED',
       completedAt: new Date(),

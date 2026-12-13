@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { systemReportsService } from './system-reports.service.js';
+import { BackupLogModel } from './system-reports.model.js';
 
 export class SystemReportsController {
   private static getHospitalId(req: Request): string {
@@ -84,6 +85,19 @@ export class SystemReportsController {
       const hospitalId = SystemReportsController.getHospitalId(req);
       const logs = await systemReportsService.getBackupLogs(hospitalId);
       res.status(200).json({ success: true, data: logs });
+    } catch (error: any) {
+      next(error);
+    }
+  }
+
+  public async downloadBackup(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const hospitalId = SystemReportsController.getHospitalId(req);
+      const backupId = req.params.id;
+      const archive = await systemReportsService.generateHospitalBackupJson(hospitalId);
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', `attachment; filename="medxverse_hospital_backup_${backupId}.json"`);
+      res.status(200).send(JSON.stringify(archive, null, 2));
     } catch (error: any) {
       next(error);
     }
