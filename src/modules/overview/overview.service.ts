@@ -258,20 +258,24 @@ export class OverviewService {
     let childCount = 0;
     let teenCount = 0;
     let adultCount = 0;
-    let olderCount = 0;
     let womanCount = 0;
 
     allPatientsForDemo.forEach((p: any) => {
-      if (p.gender && ['FEMALE', 'F', 'WOMAN'].includes(String(p.gender).toUpperCase())) {
+      if (p.gender && ['FEMALE', 'F', 'WOMAN', 'FEM'].includes(String(p.gender).toUpperCase())) {
         womanCount++;
       }
       if (p.dateOfBirth) {
         const dob = new Date(p.dateOfBirth);
-        const age = now.getFullYear() - dob.getFullYear();
-        if (age < 13) childCount++;
+        let age = now.getFullYear() - dob.getFullYear();
+        const m = now.getMonth() - dob.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) {
+          age--;
+        }
+        if (age >= 0 && age < 13) childCount++;
         else if (age >= 13 && age <= 19) teenCount++;
-        else if (age >= 20 && age <= 59) adultCount++;
-        else olderCount++;
+        else if (age >= 20) adultCount++;
+      } else {
+        adultCount++;
       }
     });
 
