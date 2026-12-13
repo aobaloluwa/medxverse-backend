@@ -204,23 +204,10 @@ export class SystemReportsService {
   }
 
   public async getSupportTickets(hospitalId: string): Promise<ISupportTicketDocument[]> {
-    const hid = SystemReportsService.parseHospitalId(hospitalId);
-    let items = await SupportTicketModel.find({
-      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
-    })
-      .populate('requestedBy', 'firstName lastName role email')
+    return SupportTicketModel.find({})
       .sort({ createdAt: -1 })
       .limit(50)
       .exec();
-
-    if (!items || items.length === 0) {
-      items = await SupportTicketModel.find({})
-        .populate('requestedBy', 'firstName lastName role email')
-        .sort({ createdAt: -1 })
-        .limit(50)
-        .exec();
-    }
-    return items;
   }
 
   // --- System Stats Summary ---
