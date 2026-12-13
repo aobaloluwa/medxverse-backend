@@ -37,14 +37,14 @@ const BackupLogSchema = new Schema({
     completedAt: { type: Date, default: Date.now, required: true },
 }, { timestamps: true });
 const SupportTicketSchema = new Schema({
-    hospitalId: { type: Schema.Types.ObjectId, ref: 'Account', required: true, index: true },
-    ticketCode: { type: String, required: true, unique: true, index: true },
+    hospitalId: { type: Schema.Types.Mixed, required: false, index: true },
+    ticketCode: { type: String, required: true, index: true },
     subject: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
-    priority: { type: String, enum: Object.values(SupportPriority), default: SupportPriority.MEDIUM, required: true },
-    status: { type: String, enum: ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'], default: 'OPEN', required: true, index: true },
+    priority: { type: String, default: SupportPriority.MEDIUM },
+    status: { type: String, default: 'OPEN', index: true },
     description: { type: String, required: true, trim: true },
-    requestedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    requestedBy: { type: Schema.Types.Mixed, required: false },
     resolvedAt: { type: Date },
 }, { timestamps: true });
 export const HospitalBranchModel = model('HospitalBranch', HospitalBranchSchema);

@@ -1,13 +1,19 @@
 import { systemReportsService } from './system-reports.service.js';
 export class SystemReportsController {
+    static getHospitalId(req) {
+        const user = req.user;
+        return (user?.hospitalId ||
+            req.body?.hospitalId ||
+            req.query?.hospitalId ||
+            user?.accountId ||
+            user?.id ||
+            user?._id ||
+            '650000000000000000000001');
+    }
     // Branches
     async createBranch(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
-            if (!hospitalId) {
-                res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-                return;
-            }
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const branch = await systemReportsService.createBranch({ ...req.body, hospitalId });
             res.status(201).json({ success: true, message: 'Hospital branch registered.', data: branch });
         }
@@ -17,7 +23,7 @@ export class SystemReportsController {
     }
     async getBranches(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const branches = await systemReportsService.getBranches(hospitalId);
             res.status(200).json({ success: true, data: branches });
         }
@@ -28,7 +34,7 @@ export class SystemReportsController {
     // RBAC
     async createRbacRole(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const role = await systemReportsService.createRbacRole({ ...req.body, hospitalId });
             res.status(201).json({ success: true, message: 'RBAC role created.', data: role });
         }
@@ -38,7 +44,7 @@ export class SystemReportsController {
     }
     async getRbacRoles(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const roles = await systemReportsService.getRbacRoles(hospitalId);
             res.status(200).json({ success: true, data: roles });
         }
@@ -49,7 +55,7 @@ export class SystemReportsController {
     // Integrations
     async getIntegrations(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const gateways = await systemReportsService.getIntegrations(hospitalId);
             res.status(200).json({ success: true, data: gateways });
         }
@@ -60,7 +66,7 @@ export class SystemReportsController {
     // Backups
     async triggerBackup(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const backup = await systemReportsService.triggerManualBackup(hospitalId);
             res.status(201).json({ success: true, message: 'Manual database backup generated.', data: backup });
         }
@@ -70,9 +76,22 @@ export class SystemReportsController {
     }
     async getBackups(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const logs = await systemReportsService.getBackupLogs(hospitalId);
             res.status(200).json({ success: true, data: logs });
+        }
+        catch (error) {
+            next(error);
+        }
+    }
+    async downloadBackup(req, res, next) {
+        try {
+            const hospitalId = SystemReportsController.getHospitalId(req);
+            const backupId = req.params.id;
+            const archive = await systemReportsService.generateHospitalBackupJson(hospitalId);
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Content-Disposition', `attachment; filename="medxverse_hospital_backup_${backupId}.json"`);
+            res.status(200).send(JSON.stringify(archive, null, 2));
         }
         catch (error) {
             next(error);
@@ -81,7 +100,7 @@ export class SystemReportsController {
     // Support Tickets
     async createTicket(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const requestedBy = req.user?.userId || req.body.requestedBy || '650000000000000000000001';
             const ticket = await systemReportsService.createSupportTicket({ ...req.body, hospitalId, requestedBy });
             res.status(201).json({ success: true, message: 'Support ticket submitted.', data: ticket });
@@ -92,7 +111,7 @@ export class SystemReportsController {
     }
     async getTickets(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const tickets = await systemReportsService.getSupportTickets(hospitalId);
             res.status(200).json({ success: true, data: tickets });
         }
@@ -103,11 +122,7 @@ export class SystemReportsController {
     // Stats
     async getStats(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
-            if (!hospitalId) {
-                res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-                return;
-            }
+            const hospitalId = SystemReportsController.getHospitalId(req);
             const stats = await systemReportsService.getSystemStats(hospitalId);
             res.status(200).json({ success: true, data: stats });
         }
