@@ -101,5 +101,4 @@ export class AdmissionsService {
         return updated;
     }
 }
-exports.admissionsService = new AdmissionsService();
 export const admissionsService = new AdmissionsService();

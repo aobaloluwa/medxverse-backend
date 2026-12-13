@@ -149,5 +149,4 @@ export class AdmissionsService {
   }
 }
 
-exports.admissionsService = new AdmissionsService();
 export const admissionsService = new AdmissionsService();
