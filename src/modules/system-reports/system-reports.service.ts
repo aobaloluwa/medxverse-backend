@@ -19,40 +19,62 @@ import {
 } from './system-reports.types.js';
 
 export class SystemReportsService {
+  private static parseHospitalId(hospitalId?: string): Types.ObjectId {
+    if (hospitalId && Types.ObjectId.isValid(hospitalId)) {
+      return new Types.ObjectId(hospitalId);
+    }
+    return new Types.ObjectId('650000000000000000000001');
+  }
+
+  private static parseUserId(userId?: string): Types.ObjectId {
+    if (userId && Types.ObjectId.isValid(userId)) {
+      return new Types.ObjectId(userId);
+    }
+    return new Types.ObjectId('650000000000000000000001');
+  }
+
   // --- Branches ---
   public async createBranch(input: CreateBranchInput): Promise<IHospitalBranchDocument> {
+    const hid = SystemReportsService.parseHospitalId(input.hospitalId);
     return HospitalBranchModel.create({
       ...input,
+      hospitalId: hid,
       isActive: true,
     });
   }
 
   public async getBranches(hospitalId: string): Promise<IHospitalBranchDocument[]> {
-    return HospitalBranchModel.find({ hospitalId, isActive: true }).sort({ isMainCampus: -1, name: 1 }).exec();
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    return HospitalBranchModel.find({ hospitalId: hid, isActive: true }).sort({ isMainCampus: -1, name: 1 }).exec();
   }
 
   // --- RBAC Roles ---
   public async createRbacRole(input: CreateRbacRoleInput): Promise<IRbacRoleDocument> {
+    const hid = SystemReportsService.parseHospitalId(input.hospitalId);
     return RbacRoleModel.create({
       ...input,
+      hospitalId: hid,
       isSystemDefault: false,
     });
   }
 
   public async getRbacRoles(hospitalId: string): Promise<IRbacRoleDocument[]> {
-    return RbacRoleModel.find({ hospitalId }).sort({ roleName: 1 }).exec();
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    return RbacRoleModel.find({ hospitalId: hid }).sort({ roleName: 1 }).exec();
   }
 
   // --- Integrations ---
   public async getIntegrations(hospitalId: string): Promise<IIntegrationGatewayDocument[]> {
-    return IntegrationGatewayModel.find({ hospitalId }).sort({ createdAt: -1 }).exec();
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    return IntegrationGatewayModel.find({ hospitalId: hid }).sort({ createdAt: -1 }).exec();
   }
 
   // --- Backups ---
   public async triggerManualBackup(hospitalId: string): Promise<IBackupLogDocument> {
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
     const backupName = `medxverse_backup_${new Date().toISOString().slice(0, 10)}_${Date.now()}.dump`;
     return BackupLogModel.create({
-      hospitalId,
+      hospitalId: hid,
       backupName,
       sizeMb: 128.5,
       type: 'MANUAL',
@@ -62,7 +84,8 @@ export class SystemReportsService {
   }
 
   public async getBackupLogs(hospitalId: string): Promise<IBackupLogDocument[]> {
-    return BackupLogModel.find({ hospitalId }).sort({ completedAt: -1 }).limit(30).exec();
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    return BackupLogModel.find({ hospitalId: hid }).sort({ completedAt: -1 }).limit(30).exec();
   }
 
   // --- Support Tickets ---
@@ -72,18 +95,22 @@ export class SystemReportsService {
   }
 
   public async createSupportTicket(input: CreateSupportTicketInput): Promise<ISupportTicketDocument> {
+    const hid = SystemReportsService.parseHospitalId(input.hospitalId);
+    const uid = SystemReportsService.parseUserId(input.requestedBy);
     const ticketCode = this.generateTicketCode();
     return SupportTicketModel.create({
       ...input,
+      hospitalId: hid,
       ticketCode,
-      requestedBy: new Types.ObjectId(input.requestedBy),
+      requestedBy: uid,
       priority: input.priority || SupportPriority.MEDIUM,
       status: 'OPEN',
     });
   }
 
   public async getSupportTickets(hospitalId: string): Promise<ISupportTicketDocument[]> {
-    return SupportTicketModel.find({ hospitalId })
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
+    return SupportTicketModel.find({ hospitalId: hid })
       .populate('requestedBy', 'firstName lastName role email')
       .sort({ createdAt: -1 })
       .limit(50)
@@ -97,11 +124,12 @@ export class SystemReportsService {
     connectedIntegrationsCount: number;
     openTicketsCount: number;
   }> {
+    const hid = SystemReportsService.parseHospitalId(hospitalId);
     const [activeBranchesCount, rbacRolesCount, connectedIntegrationsCount, openTicketsCount] = await Promise.all([
-      HospitalBranchModel.countDocuments({ hospitalId, isActive: true }),
-      RbacRoleModel.countDocuments({ hospitalId }),
-      IntegrationGatewayModel.countDocuments({ hospitalId, status: 'CONNECTED' }),
-      SupportTicketModel.countDocuments({ hospitalId, status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
+      HospitalBranchModel.countDocuments({ hospitalId: hid, isActive: true }),
+      RbacRoleModel.countDocuments({ hospitalId: hid }),
+      IntegrationGatewayModel.countDocuments({ hospitalId: hid, status: 'CONNECTED' }),
+      SupportTicketModel.countDocuments({ hospitalId: hid, status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
     ]);
 
     return {

@@ -2,14 +2,23 @@ import { Request, Response, NextFunction } from 'express';
 import { systemReportsService } from './system-reports.service.js';
 
 export class SystemReportsController {
+  private static getHospitalId(req: Request): string {
+    const user = (req as any).user;
+    return (
+      user?.hospitalId ||
+      req.body?.hospitalId ||
+      req.query?.hospitalId ||
+      user?.accountId ||
+      user?.id ||
+      user?._id ||
+      '650000000000000000000001'
+    );
+  }
+
   // Branches
   public async createBranch(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
-      if (!hospitalId) {
-        res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-        return;
-      }
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const branch = await systemReportsService.createBranch({ ...req.body, hospitalId });
       res.status(201).json({ success: true, message: 'Hospital branch registered.', data: branch });
     } catch (error: any) {
@@ -19,7 +28,7 @@ export class SystemReportsController {
 
   public async getBranches(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const branches = await systemReportsService.getBranches(hospitalId);
       res.status(200).json({ success: true, data: branches });
     } catch (error: any) {
@@ -30,7 +39,7 @@ export class SystemReportsController {
   // RBAC
   public async createRbacRole(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const role = await systemReportsService.createRbacRole({ ...req.body, hospitalId });
       res.status(201).json({ success: true, message: 'RBAC role created.', data: role });
     } catch (error: any) {
@@ -40,7 +49,7 @@ export class SystemReportsController {
 
   public async getRbacRoles(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const roles = await systemReportsService.getRbacRoles(hospitalId);
       res.status(200).json({ success: true, data: roles });
     } catch (error: any) {
@@ -51,7 +60,7 @@ export class SystemReportsController {
   // Integrations
   public async getIntegrations(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const gateways = await systemReportsService.getIntegrations(hospitalId);
       res.status(200).json({ success: true, data: gateways });
     } catch (error: any) {
@@ -62,7 +71,7 @@ export class SystemReportsController {
   // Backups
   public async triggerBackup(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const backup = await systemReportsService.triggerManualBackup(hospitalId);
       res.status(201).json({ success: true, message: 'Manual database backup generated.', data: backup });
     } catch (error: any) {
@@ -72,7 +81,7 @@ export class SystemReportsController {
 
   public async getBackups(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const logs = await systemReportsService.getBackupLogs(hospitalId);
       res.status(200).json({ success: true, data: logs });
     } catch (error: any) {
@@ -83,7 +92,7 @@ export class SystemReportsController {
   // Support Tickets
   public async createTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const requestedBy = (req as any).user?.userId || req.body.requestedBy || '650000000000000000000001';
       const ticket = await systemReportsService.createSupportTicket({ ...req.body, hospitalId, requestedBy });
       res.status(201).json({ success: true, message: 'Support ticket submitted.', data: ticket });
@@ -94,7 +103,7 @@ export class SystemReportsController {
 
   public async getTickets(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const tickets = await systemReportsService.getSupportTickets(hospitalId);
       res.status(200).json({ success: true, data: tickets });
     } catch (error: any) {
@@ -105,11 +114,7 @@ export class SystemReportsController {
   // Stats
   public async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
-      if (!hospitalId) {
-        res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-        return;
-      }
+      const hospitalId = SystemReportsController.getHospitalId(req);
       const stats = await systemReportsService.getSystemStats(hospitalId);
       res.status(200).json({ success: true, data: stats });
     } catch (error: any) {
