@@ -57,9 +57,6 @@ export class AdmissionsService {
       admittedAt: new Date(),
     });
 
-    return admission;
-  }
-
     await publishEhrResource({
       hospitalId: input.hospitalId,
       patientId: input.patientId,
@@ -81,7 +78,7 @@ export class AdmissionsService {
         sourceAdmissionId: admission._id.toString(),
       },
       reason: 'Inpatient admission published to Unified EHR.',
-    });
+    }).catch(() => {});
 
     return admission;
   }
