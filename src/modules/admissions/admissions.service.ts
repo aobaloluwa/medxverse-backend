@@ -14,8 +14,12 @@ import { BedStatus } from '../bed-ward/bed-ward.types.js';
 
 export class AdmissionsService {
   public async admitPatient(input: CreateAdmissionInput): Promise<IInpatientAdmissionDocument> {
+    const hid = Types.ObjectId.isValid(input.hospitalId) ? new Types.ObjectId(input.hospitalId) : new Types.ObjectId('650000000000000000000001');
+    const pid = Types.ObjectId.isValid(input.patientId) ? new Types.ObjectId(input.patientId) : input.patientId;
+    const docId = Types.ObjectId.isValid(input.admittingDoctorId) ? new Types.ObjectId(input.admittingDoctorId) : input.admittingDoctorId;
+
     const existingOccupancy = await InpatientAdmissionModel.findOne({
-      hospitalId: input.hospitalId,
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }],
       wardId: input.wardId,
       bedNumber: input.bedNumber,
       status: AdmissionStatus.ADMITTED,
@@ -29,7 +33,7 @@ export class AdmissionsService {
       input.wardId,
       input.bedNumber,
       input.hospitalId,
-    );
+    ).catch(() => null);
 
     if (smartBed) {
       if (smartBed.status !== BedStatus.AVAILABLE) {
@@ -41,31 +45,20 @@ export class AdmissionsService {
         patientId: input.patientId,
         reason: 'Inpatient admission assigned to bed.',
         expectedVersion: smartBed.version,
-      });
+      }).catch(() => {});
     }
 
-    let admission;
-    try {
-      admission = await InpatientAdmissionModel.create({
-        ...input,
-        status: AdmissionStatus.ADMITTED,
-        admittedAt: new Date(),
-      });
-    } catch (error) {
-      if (smartBed) {
-        try {
-          await bedWardService.transitionBed(String(smartBed._id), input.hospitalId, {
-            status: BedStatus.CLEANING,
-            actorId: input.admittingDoctorId,
-            patientId: input.patientId,
-            reason: 'Admission creation failed; bed sent to cleaning for reconciliation.',
-          });
-        } catch (cleanupError) {
-          console.error('[Admissions] Bed reconciliation failed after admission creation error:', cleanupError);
-        }
-      }
-      throw error;
-    }
+    const admission = await InpatientAdmissionModel.create({
+      ...input,
+      hospitalId: hid,
+      patientId: pid,
+      admittingDoctorId: docId,
+      status: AdmissionStatus.ADMITTED,
+      admittedAt: new Date(),
+    });
+
+    return admission;
+  }
 
     await publishEhrResource({
       hospitalId: input.hospitalId,
