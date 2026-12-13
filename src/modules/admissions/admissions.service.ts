@@ -101,7 +101,12 @@ export class AdmissionsService {
     const limit = Math.min(50, Math.max(1, query.limit || 20));
     const skip = (page - 1) * limit;
 
-    const filter: Record<string, unknown> = { hospitalId };
+    const filter: Record<string, unknown> = {
+      $or: [
+        { hospitalId },
+        { hospitalId: hospitalId.toString() },
+      ],
+    };
 
     if (query.status) filter.status = query.status;
     if (query.wardId) filter.wardId = query.wardId;
