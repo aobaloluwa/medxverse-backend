@@ -33,46 +33,70 @@ export class SystemReportsService {
     return new Types.ObjectId('650000000000000000000001');
   }
 
-  // --- Whole Hospital Data Export (Strictly isolated by hospitalId) ---
+  // --- Whole Hospital Data Export (Strictly isolated by hospitalId - ALL Collections) ---
   public async generateHospitalBackupJson(hospitalId: string) {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
     const db = mongoose.connection.db;
 
-    const [patients, appointments, staff, payments, inventory, branches, rbacRoles, tickets] = await Promise.all([
-      db ? db.collection('patients').find({ hospitalId: hid }).toArray().catch(() => []) : [],
-      db ? db.collection('appointments').find({ hospitalId: hid }).toArray().catch(() => []) : [],
-      db ? db.collection('staffs').find({ hospitalId: hid }).toArray().catch(() => []).catch(() => db.collection('staff').find({ hospitalId: hid }).toArray().catch(() => [])) : [],
-      db ? db.collection('billingpayments').find({ hospitalId: hid }).toArray().catch(() => []) : [],
-      db ? db.collection('inventoryitems').find({ hospitalId: hid }).toArray().catch(() => []) : [],
-      HospitalBranchModel.find({ hospitalId: hid }).lean() || [],
-      RbacRoleModel.find({ hospitalId: hid }).lean() || [],
-      SupportTicketModel.find({ hospitalId: hid }).lean() || [],
-    ]);
+    if (!db) {
+      return { backupVersion: '4.0', hospitalId: hid.toString(), data: {} };
+    }
+
+    const collectionsList = [
+      'patients',
+      'appointments',
+      'staff',
+      'staffs',
+      'billingpayments',
+      'inventoryitems',
+      'hospitalbranches',
+      'rbacroles',
+      'supporttickets',
+      'encounters',
+      'observations',
+      'conditions',
+      'medicationstatements',
+      'servicerequests',
+      'documentreferences',
+      'procedures',
+      'claims',
+      'beds',
+      'edvisits',
+      'surgerycases',
+      'dialysissessions',
+      'physiosessions',
+      'cssdbatches',
+      'labrequests',
+      'radiologyorders',
+      'prescriptions',
+      'hmoenrollees',
+      'hmobenefitpackages',
+      'hmoclaims',
+      'alerts',
+      'consents',
+      'vitals',
+    ];
+
+    const data: Record<string, any[]> = {};
+    const recordsCount: Record<string, number> = {};
+
+    for (const colName of collectionsList) {
+      try {
+        const docs = await db.collection(colName).find({ hospitalId: hid }).toArray().catch(() => []);
+        data[colName] = docs;
+        recordsCount[colName] = docs.length;
+      } catch {
+        data[colName] = [];
+        recordsCount[colName] = 0;
+      }
+    }
 
     return {
-      backupVersion: '3.0',
+      backupVersion: '4.0',
       generatedAt: new Date().toISOString(),
       hospitalId: hid.toString(),
-      recordsCount: {
-        patients: patients.length,
-        appointments: appointments.length,
-        staff: staff.length,
-        payments: payments.length,
-        inventory: inventory.length,
-        branches: branches.length,
-        rbacRoles: rbacRoles.length,
-        tickets: tickets.length,
-      },
-      data: {
-        patients,
-        appointments,
-        staff,
-        payments,
-        inventory,
-        branches,
-        rbacRoles,
-        tickets,
-      },
+      recordsCount,
+      data,
     };
   }
 
