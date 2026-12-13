@@ -298,7 +298,7 @@ export class OverviewService {
       const docName = `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() !== 'Dr.' ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : (item.doctorName || 'Attending Physician');
       const dateStr = item.appointmentDate ? new Date(item.appointmentDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + (item.startTime || '09:15') : '08-11-24 At 09:15';
       const service = item.type || item.department || 'Pediatric Primary';
-      const price = item.price || item.fee || '₦25,000';
+      const price = item.price || item.fee || '-';
       const status = item.status === 'CHECKED_IN' ? 'Check In' : (item.status === 'COMPLETED' ? 'Check In' : 'Pending');
 
       return {
