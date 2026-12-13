@@ -300,6 +300,7 @@ export class OverviewService {
       },
       revenueChartData,
       patientDemographics,
+      patientsList: realPatients,
       departments,
     };
   }
