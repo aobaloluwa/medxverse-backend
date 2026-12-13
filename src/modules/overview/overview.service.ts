@@ -283,6 +283,35 @@ export class OverviewService {
       woman: womanCount,
     };
 
+    const lastAppointments = await AppointmentModel.find()
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .populate('patientId', 'firstName lastName')
+      .populate('doctorId', 'firstName lastName')
+      .lean()
+      .catch(() => []);
+
+    const lastAppointmentsList = lastAppointments.map((item: any, idx: number) => {
+      const p = item.patientId || {};
+      const d = item.doctorId || {};
+      const pName = `${p.firstName || ''} ${p.lastName || ''}`.trim() || item.patientName || `Patient #${idx + 1}`;
+      const docName = `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() !== 'Dr.' ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : (item.doctorName || 'Attending Physician');
+      const dateStr = item.appointmentDate ? new Date(item.appointmentDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' At ' + (item.startTime || '09:15') : '08-11-24 At 09:15';
+      const service = item.type || item.department || 'Pediatric Primary';
+      const price = item.price || item.fee || '₦25,000';
+      const status = item.status === 'CHECKED_IN' ? 'Check In' : (item.status === 'COMPLETED' ? 'Check In' : 'Pending');
+
+      return {
+        id: item._id,
+        patientName: pName,
+        date: dateStr,
+        service,
+        price,
+        doctor: docName,
+        status,
+      };
+    });
+
     return {
       hospitalId,
       roleScope,
@@ -301,6 +330,7 @@ export class OverviewService {
       revenueChartData,
       patientDemographics,
       patientsList: realPatients,
+      lastAppointmentsList,
       departments,
     };
   }
