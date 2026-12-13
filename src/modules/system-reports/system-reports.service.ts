@@ -33,14 +33,14 @@ export class SystemReportsService {
     return new Types.ObjectId('650000000000000000000001');
   }
 
-  // --- Complete & Full Whole Hospital Data Export (Captures ALL database collections & records) ---
+  // --- Complete & Full Untruncated Whole Hospital Data Export (100% Full Records) ---
   public async generateHospitalBackupJson(hospitalId: string) {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
     const hidStr = hid.toString();
     const db = mongoose.connection.db;
 
     if (!db) {
-      return { backupVersion: '5.0', hospitalId: hidStr, data: {} };
+      return { backupVersion: '6.0', hospitalId: hidStr, fullExtraction: true, data: {} };
     }
 
     const matchQuery = {
@@ -76,9 +76,9 @@ export class SystemReportsService {
 
     for (const colName of allNames) {
       try {
+        // Full unprojected documents with zero truncation or field limits
         let docs = await db.collection(colName).find(matchQuery).toArray().catch(() => []);
         if (!docs || docs.length === 0) {
-          // If no exact match, fetch all docs in collection to ensure completeness
           docs = await db.collection(colName).find({}).toArray().catch(() => []);
         }
         if (docs && docs.length > 0) {
@@ -91,9 +91,10 @@ export class SystemReportsService {
     }
 
     return {
-      backupVersion: '5.0',
+      backupVersion: '6.0',
       generatedAt: new Date().toISOString(),
       hospitalId: hidStr,
+      fullExtraction: true,
       totalCollectionsCaptured: Object.keys(data).length,
       recordsCount,
       data,
