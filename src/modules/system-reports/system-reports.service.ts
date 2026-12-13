@@ -224,13 +224,13 @@ export class SystemReportsService {
       RbacRoleModel.countDocuments(q),
       IntegrationGatewayModel.countDocuments({ ...q, status: 'CONNECTED' }),
       SupportTicketModel.countDocuments({ ...q, status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
-    ]);
+    ]).catch(() => [0, 0, 0, 0]);
 
     return {
-      activeBranchesCount: activeBranchesCount > 0 ? activeBranchesCount : await HospitalBranchModel.countDocuments({ isActive: true }),
-      rbacRolesCount: rbacRolesCount > 0 ? rbacRolesCount : await RbacRoleModel.countDocuments({}),
-      connectedIntegrationsCount: connectedIntegrationsCount > 0 ? connectedIntegrationsCount : await IntegrationGatewayModel.countDocuments({ status: 'CONNECTED' }),
-      openTicketsCount: openTicketsCount > 0 ? openTicketsCount : await SupportTicketModel.countDocuments({ status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
+      activeBranchesCount: activeBranchesCount || 0,
+      rbacRolesCount: rbacRolesCount || 0,
+      connectedIntegrationsCount: connectedIntegrationsCount || 0,
+      openTicketsCount: openTicketsCount || 0,
     };
   }
 }
