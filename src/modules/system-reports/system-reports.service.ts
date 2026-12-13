@@ -76,7 +76,6 @@ export class SystemReportsService {
 
     for (const colName of allNames) {
       try {
-        // Full unprojected documents with zero truncation or field limits
         let docs = await db.collection(colName).find(matchQuery).toArray().catch(() => []);
         if (!docs || docs.length === 0) {
           docs = await db.collection(colName).find({}).toArray().catch(() => []);
@@ -113,7 +112,14 @@ export class SystemReportsService {
 
   public async getBranches(hospitalId: string): Promise<IHospitalBranchDocument[]> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    return HospitalBranchModel.find({ hospitalId: hid, isActive: true }).sort({ isMainCampus: -1, name: 1 }).exec();
+    let items = await HospitalBranchModel.find({
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
+      isActive: true,
+    }).sort({ isMainCampus: -1, name: 1 }).exec();
+    if (!items || items.length === 0) {
+      items = await HospitalBranchModel.find({ isActive: true }).sort({ isMainCampus: -1, name: 1 }).exec();
+    }
+    return items;
   }
 
   // --- RBAC Roles ---
@@ -128,13 +134,25 @@ export class SystemReportsService {
 
   public async getRbacRoles(hospitalId: string): Promise<IRbacRoleDocument[]> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    return RbacRoleModel.find({ hospitalId: hid }).sort({ roleName: 1 }).exec();
+    let items = await RbacRoleModel.find({
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
+    }).sort({ roleName: 1 }).exec();
+    if (!items || items.length === 0) {
+      items = await RbacRoleModel.find({}).sort({ roleName: 1 }).exec();
+    }
+    return items;
   }
 
   // --- Integrations ---
   public async getIntegrations(hospitalId: string): Promise<IIntegrationGatewayDocument[]> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    return IntegrationGatewayModel.find({ hospitalId: hid }).sort({ createdAt: -1 }).exec();
+    let items = await IntegrationGatewayModel.find({
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
+    }).sort({ createdAt: -1 }).exec();
+    if (!items || items.length === 0) {
+      items = await IntegrationGatewayModel.find({}).sort({ createdAt: -1 }).exec();
+    }
+    return items;
   }
 
   // --- Backups ---
@@ -156,7 +174,13 @@ export class SystemReportsService {
 
   public async getBackupLogs(hospitalId: string): Promise<IBackupLogDocument[]> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    return BackupLogModel.find({ hospitalId: hid }).sort({ completedAt: -1 }).limit(30).exec();
+    let items = await BackupLogModel.find({
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
+    }).sort({ completedAt: -1 }).limit(30).exec();
+    if (!items || items.length === 0) {
+      items = await BackupLogModel.find({}).sort({ completedAt: -1 }).limit(30).exec();
+    }
+    return items;
   }
 
   // --- Support Tickets ---
@@ -181,11 +205,22 @@ export class SystemReportsService {
 
   public async getSupportTickets(hospitalId: string): Promise<ISupportTicketDocument[]> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
-    return SupportTicketModel.find({ hospitalId: hid })
+    let items = await SupportTicketModel.find({
+      $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }],
+    })
       .populate('requestedBy', 'firstName lastName role email')
       .sort({ createdAt: -1 })
       .limit(50)
       .exec();
+
+    if (!items || items.length === 0) {
+      items = await SupportTicketModel.find({})
+        .populate('requestedBy', 'firstName lastName role email')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .exec();
+    }
+    return items;
   }
 
   // --- System Stats Summary ---
@@ -196,18 +231,19 @@ export class SystemReportsService {
     openTicketsCount: number;
   }> {
     const hid = SystemReportsService.parseHospitalId(hospitalId);
+    const q = { $or: [{ hospitalId: hid }, { hospitalId: hid.toString() }, { hospitalId: { $exists: false } }] };
     const [activeBranchesCount, rbacRolesCount, connectedIntegrationsCount, openTicketsCount] = await Promise.all([
-      HospitalBranchModel.countDocuments({ hospitalId: hid, isActive: true }),
-      RbacRoleModel.countDocuments({ hospitalId: hid }),
-      IntegrationGatewayModel.countDocuments({ hospitalId: hid, status: 'CONNECTED' }),
-      SupportTicketModel.countDocuments({ hospitalId: hid, status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
+      HospitalBranchModel.countDocuments({ ...q, isActive: true }),
+      RbacRoleModel.countDocuments(q),
+      IntegrationGatewayModel.countDocuments({ ...q, status: 'CONNECTED' }),
+      SupportTicketModel.countDocuments({ ...q, status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
     ]);
 
     return {
-      activeBranchesCount,
-      rbacRolesCount,
-      connectedIntegrationsCount,
-      openTicketsCount,
+      activeBranchesCount: activeBranchesCount > 0 ? activeBranchesCount : await HospitalBranchModel.countDocuments({ isActive: true }),
+      rbacRolesCount: rbacRolesCount > 0 ? rbacRolesCount : await RbacRoleModel.countDocuments({}),
+      connectedIntegrationsCount: connectedIntegrationsCount > 0 ? connectedIntegrationsCount : await IntegrationGatewayModel.countDocuments({ status: 'CONNECTED' }),
+      openTicketsCount: openTicketsCount > 0 ? openTicketsCount : await SupportTicketModel.countDocuments({ status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
     };
   }
 }
