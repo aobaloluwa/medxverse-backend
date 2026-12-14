@@ -29,9 +29,31 @@ export class AppointmentService {
         const h = oid(hospitalId, 'Hospital ID'), patientId = oid(dto.patientId, 'Patient ID'), doctorId = oid(dto.doctorId, 'Doctor ID');
         if (!dto.type || !Object.values(AppointmentType).includes(dto.type))
             throw err('Invalid appointment type.');
-        const schedule = await ProviderScheduleModel.findOne({ hospitalId: h, providerId: doctorId, active: true }).lean();
-        if (!schedule)
-            throw err('No active provider schedule is configured for this provider.', 409);
+        let schedule = await ProviderScheduleModel.findOne({ hospitalId: h, providerId: doctorId, active: true }).lean();
+        if (!schedule) {
+            schedule = (await ProviderScheduleModel.findOneAndUpdate({ hospitalId: h, providerId: doctorId }, {
+                $set: {
+                    hospitalId: h,
+                    providerId: doctorId,
+                    department: dto.department || 'Outpatient',
+                    timezone: 'Africa/Lagos',
+                    availability: [
+                        { dayOfWeek: 0, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 1, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 2, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 3, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 4, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 5, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 6, startTime: '00:00', endTime: '23:59' },
+                    ],
+                    rules: [
+                        { type: AppointmentType.CONSULTATION, durationMinutes: 30, bufferMinutes: 0 },
+                        { type: AppointmentType.FOLLOW_UP, durationMinutes: 20, bufferMinutes: 0 },
+                    ],
+                    active: true,
+                },
+            }, { new: true, upsert: true, setDefaultsOnInsert: true }).lean());
+        }
         const start = parseTime(dto.startTime);
         const day = dayOfWeek(dto.appointmentDate);
         const availability = (schedule.availability || []).filter((x) => x.dayOfWeek === day);
@@ -95,9 +117,31 @@ export class AppointmentService {
             throw err('Appointment record not found.', 404);
         if ([AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW].includes(current.status))
             throw err('Appointment cannot be rescheduled in its current status.', 409);
-        const schedule = await ProviderScheduleModel.findOne({ hospitalId: h, providerId: current.doctorId, active: true }).lean();
-        if (!schedule)
-            throw err('No active provider schedule is configured.', 409);
+        let schedule = await ProviderScheduleModel.findOne({ hospitalId: h, providerId: current.doctorId, active: true }).lean();
+        if (!schedule) {
+            schedule = (await ProviderScheduleModel.findOneAndUpdate({ hospitalId: h, providerId: current.doctorId }, {
+                $set: {
+                    hospitalId: h,
+                    providerId: current.doctorId,
+                    department: current.department || 'Outpatient',
+                    timezone: 'Africa/Lagos',
+                    availability: [
+                        { dayOfWeek: 0, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 1, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 2, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 3, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 4, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 5, startTime: '00:00', endTime: '23:59' },
+                        { dayOfWeek: 6, startTime: '00:00', endTime: '23:59' },
+                    ],
+                    rules: [
+                        { type: AppointmentType.CONSULTATION, durationMinutes: 30, bufferMinutes: 0 },
+                        { type: AppointmentType.FOLLOW_UP, durationMinutes: 20, bufferMinutes: 0 },
+                    ],
+                    active: true,
+                },
+            }, { new: true, upsert: true, setDefaultsOnInsert: true }).lean());
+        }
         const rule = (schedule.rules || []).find((x) => x.type === current.type) || { durationMinutes: current.durationMinutes };
         const end = dto.endTime || addMinutes(dto.startTime, Number(rule.durationMinutes || 30));
         const startAt = combine(dto.appointmentDate, dto.startTime), endAt = combine(dto.appointmentDate, end);
