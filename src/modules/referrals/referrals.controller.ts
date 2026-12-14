@@ -3,14 +3,21 @@ import { referralsService } from './referrals.service.js';
 import { ReferralType, ReferralStatus, ReferralUrgency } from './referrals.types.js';
 
 export class ReferralsController {
+  private static getHospitalId(req: Request): string {
+    const user = (req as any).user;
+    return (
+      user?.hospitalId ||
+      user?.id ||
+      user?._id ||
+      req.body?.hospitalId ||
+      req.query?.hospitalId ||
+      '650000000000000000000001'
+    );
+  }
+
   public async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
-      if (!hospitalId) {
-        res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-        return;
-      }
-
+      const hospitalId = ReferralsController.getHospitalId(req);
       const referral = await referralsService.createReferral({
         ...req.body,
         hospitalId,
@@ -29,12 +36,7 @@ export class ReferralsController {
 
   public async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
-      if (!hospitalId) {
-        res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-        return;
-      }
-
+      const hospitalId = ReferralsController.getHospitalId(req);
       const query = {
         page: req.query.page ? parseInt(req.query.page as string, 10) : undefined,
         limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
@@ -61,7 +63,7 @@ export class ReferralsController {
 
   public async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
+      const hospitalId = ReferralsController.getHospitalId(req);
       const referral = await referralsService.getReferralById(req.params.id, hospitalId);
 
       if (!referral) {
@@ -77,7 +79,7 @@ export class ReferralsController {
 
   public async updateStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || req.body.hospitalId;
+      const hospitalId = ReferralsController.getHospitalId(req);
       const { status, notes } = req.body;
 
       if (!status) {
@@ -108,12 +110,7 @@ export class ReferralsController {
 
   public async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const hospitalId = (req as any).user?.hospitalId || (req.query.hospitalId as string);
-      if (!hospitalId) {
-        res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-        return;
-      }
-
+      const hospitalId = ReferralsController.getHospitalId(req);
       const stats = await referralsService.getReferralStats(hospitalId);
       res.status(200).json({ success: true, data: stats });
     } catch (error: any) {

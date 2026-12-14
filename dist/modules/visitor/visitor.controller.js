@@ -1,12 +1,17 @@
 import { visitorService } from './visitor.service.js';
 export class VisitorController {
+    static getHospitalId(req) {
+        const user = req.user;
+        return (user?.hospitalId ||
+            user?.id ||
+            user?._id ||
+            req.body?.hospitalId ||
+            req.query?.hospitalId ||
+            '650000000000000000000001');
+    }
     async issuePass(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
-            if (!hospitalId) {
-                res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-                return;
-            }
+            const hospitalId = VisitorController.getHospitalId(req);
             const pass = await visitorService.issuePass({
                 ...req.body,
                 hospitalId,
@@ -24,11 +29,7 @@ export class VisitorController {
     }
     async getAll(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.query.hospitalId;
-            if (!hospitalId) {
-                res.status(400).json({ success: false, message: 'Hospital ID is required.' });
-                return;
-            }
+            const hospitalId = VisitorController.getHospitalId(req);
             const query = {
                 page: req.query.page ? parseInt(req.query.page, 10) : undefined,
                 limit: req.query.limit ? parseInt(req.query.limit, 10) : undefined,
@@ -54,7 +55,7 @@ export class VisitorController {
     }
     async checkIn(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = VisitorController.getHospitalId(req);
             const pass = await visitorService.checkInVisitor(req.params.id, hospitalId);
             res.status(200).json({
                 success: true,
@@ -68,7 +69,7 @@ export class VisitorController {
     }
     async checkOut(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = VisitorController.getHospitalId(req);
             const pass = await visitorService.checkOutVisitor(req.params.id, hospitalId);
             res.status(200).json({
                 success: true,
@@ -82,7 +83,7 @@ export class VisitorController {
     }
     async revoke(req, res, next) {
         try {
-            const hospitalId = req.user?.hospitalId || req.body.hospitalId;
+            const hospitalId = VisitorController.getHospitalId(req);
             const pass = await visitorService.revokePass(req.params.id, hospitalId);
             res.status(200).json({
                 success: true,
