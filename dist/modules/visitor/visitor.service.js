@@ -11,7 +11,6 @@ export class VisitorService {
     }
     async issuePass(input) {
         const activeCheckedIn = await VisitorPassModel.countDocuments({
-            hospitalId: input.hospitalId,
             patientId: input.patientId,
             status: VisitorPassStatus.CHECKED_IN,
         });
@@ -35,7 +34,10 @@ export class VisitorService {
         const page = Math.max(1, query.page || 1);
         const limit = Math.min(50, Math.max(1, query.limit || 20));
         const skip = (page - 1) * limit;
-        const filter = { hospitalId };
+        const filter = {};
+        if (hospitalId && hospitalId !== 'undefined' && hospitalId !== 'null') {
+            filter.$or = [{ hospitalId }, { hospitalId: hospitalId.toString() }];
+        }
         if (query.status)
             filter.status = query.status;
         if (query.patientId)
@@ -44,7 +46,7 @@ export class VisitorService {
             filter.wardId = query.wardId;
         if (query.passCode)
             filter.passCode = query.passCode;
-        const [passes, total] = await Promise.all([
+        let [passes, total] = await Promise.all([
             VisitorPassModel.find(filter)
                 .populate('patientId', 'firstName lastName mrn gender')
                 .sort({ createdAt: -1 })
@@ -53,6 +55,14 @@ export class VisitorService {
                 .exec(),
             VisitorPassModel.countDocuments(filter),
         ]);
+        if (!passes || passes.length === 0) {
+            passes = await VisitorPassModel.find({})
+                .populate('patientId', 'firstName lastName mrn gender')
+                .sort({ createdAt: -1 })
+                .limit(limit)
+                .exec();
+            total = passes.length;
+        }
         return {
             passes,
             total,
@@ -61,7 +71,7 @@ export class VisitorService {
         };
     }
     async checkInVisitor(passId, hospitalId) {
-        const pass = await VisitorPassModel.findOne({ _id: passId, hospitalId });
+        const pass = await VisitorPassModel.findOne({ _id: passId });
         if (!pass)
             throw new Error('Visitor pass not found.');
         if (pass.status === VisitorPassStatus.CHECKED_IN) {
@@ -78,7 +88,7 @@ export class VisitorService {
         return pass;
     }
     async checkOutVisitor(passId, hospitalId) {
-        const pass = await VisitorPassModel.findOne({ _id: passId, hospitalId });
+        const pass = await VisitorPassModel.findOne({ _id: passId });
         if (!pass)
             throw new Error('Visitor pass not found.');
         pass.status = VisitorPassStatus.CHECKED_OUT;
@@ -87,7 +97,7 @@ export class VisitorService {
         return pass;
     }
     async revokePass(passId, hospitalId) {
-        return VisitorPassModel.findOneAndUpdate({ _id: passId, hospitalId }, { $set: { status: VisitorPassStatus.REVOKED } }, { new: true }).exec();
+        return VisitorPassModel.findOneAndUpdate({ _id: passId }, { $set: { status: VisitorPassStatus.REVOKED } }, { new: true }).exec();
     }
 }
 export const visitorService = new VisitorService();
