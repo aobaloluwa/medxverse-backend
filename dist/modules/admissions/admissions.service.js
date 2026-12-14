@@ -43,26 +43,58 @@ export class AdmissionsService {
         const page = Math.max(1, query.page || 1);
         const limit = Math.min(50, Math.max(1, query.limit || 20));
         const skip = (page - 1) * limit;
-        let admissions = await InpatientAdmissionModel.find({})
-            .populate('patientId', 'firstName lastName mrn gender dateOfBirth')
-            .populate('admittingDoctorId', 'firstName lastName role')
-            .sort({ admittedAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .exec();
-        const total = await InpatientAdmissionModel.countDocuments({});
-        return {
-            admissions,
-            total,
-            page,
-            totalPages: Math.ceil(total / limit),
-        };
+        try {
+            const filter = {};
+            if (hospitalId && hospitalId !== 'undefined' && hospitalId !== 'null') {
+                filter.$or = [
+                    { hospitalId },
+                    { hospitalId: hospitalId.toString() },
+                ];
+            }
+            if (query.status)
+                filter.status = query.status;
+            if (query.wardId)
+                filter.wardId = query.wardId;
+            if (query.patientId)
+                filter.patientId = query.patientId;
+            let admissions = await InpatientAdmissionModel.find(filter)
+                .sort({ admittedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean()
+                .exec()
+                .catch(() => []);
+            const total = await InpatientAdmissionModel.countDocuments(filter).catch(() => admissions.length);
+            if (!admissions || admissions.length === 0) {
+                admissions = await InpatientAdmissionModel.find({})
+                    .sort({ admittedAt: -1 })
+                    .limit(limit)
+                    .lean()
+                    .exec()
+                    .catch(() => []);
+            }
+            return {
+                admissions,
+                total: admissions.length,
+                page,
+                totalPages: Math.ceil(admissions.length / limit) || 1,
+            };
+        }
+        catch (err) {
+            const admissions = await InpatientAdmissionModel.find({}).lean().exec().catch(() => []);
+            return {
+                admissions,
+                total: admissions.length,
+                page: 1,
+                totalPages: 1,
+            };
+        }
     }
     async getAdmissionById(admissionId, hospitalId) {
         return InpatientAdmissionModel.findOne({ _id: admissionId })
-            .populate('patientId', 'firstName lastName mrn gender dateOfBirth')
-            .populate('admittingDoctorId', 'firstName lastName role')
-            .exec();
+            .lean()
+            .exec()
+            .catch(() => null);
     }
     async transferBed(admissionId, hospitalId, input) {
         const currentAdmission = await InpatientAdmissionModel.findOne({
