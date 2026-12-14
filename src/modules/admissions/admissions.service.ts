@@ -114,9 +114,8 @@ export class AdmissionsService {
   public async getAdmissionById(
     admissionId: string,
     hospitalId: string
-  ): Promise<IInpatientAdmissionDocument | null> {
+  ): Promise<any> {
     return InpatientAdmissionModel.findOne({ _id: admissionId })
-      .lean()
       .exec()
       .catch(() => null);
   }

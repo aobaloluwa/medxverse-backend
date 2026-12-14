@@ -92,7 +92,6 @@ export class AdmissionsService {
     }
     async getAdmissionById(admissionId, hospitalId) {
         return InpatientAdmissionModel.findOne({ _id: admissionId })
-            .lean()
             .exec()
             .catch(() => null);
     }
