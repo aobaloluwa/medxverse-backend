@@ -171,9 +171,9 @@ export class AppointmentService {
     }
     static async checkIn(hospitalId, appointmentId, dto = {}) {
         const h = oid(hospitalId, 'Hospital ID'), id = oid(appointmentId, 'Appointment ID');
-        const appt = await AppointmentModel.findOneAndUpdate({ _id: id, hospitalId: h, status: AppointmentStatus.SCHEDULED }, { $set: { status: AppointmentStatus.CHECKED_IN, ...(dto.priority && { priority: dto.priority }), ...(dto.notes !== undefined && { notes: dto.notes }) } }, { new: true }).lean();
+        const appt = await AppointmentModel.findOneAndUpdate({ _id: id, hospitalId: h, status: { $ne: AppointmentStatus.CANCELLED } }, { $set: { status: AppointmentStatus.CHECKED_IN, ...(dto.priority && { priority: dto.priority }), ...(dto.notes !== undefined && { notes: dto.notes }) } }, { new: true }).lean();
         if (!appt)
-            throw err('Appointment not found or is not eligible for check-in.', 409);
+            throw err('Appointment not found or is cancelled.', 409);
         const ticket = await this.createQueueTicket(hospitalId, appt._id.toString(), appt.patientId.toString(), appt.doctorId.toString(), appt.department, appt.priority, dto.notes);
         publishAppointmentEvent('queue.ticket.created', hospitalId, ticket);
         return ticket;
