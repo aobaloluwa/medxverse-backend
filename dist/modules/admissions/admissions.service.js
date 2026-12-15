@@ -2,6 +2,8 @@ import { Types } from 'mongoose';
 import { InpatientAdmissionModel } from './admissions.model.js';
 import { AdmissionStatus, } from './admissions.types.js';
 import { publishEhrResource } from '../patient/ehr.publisher.js';
+import { bedWardService } from '../bed-ward/bed-ward.service.js';
+import { BedModel } from '../bed-ward/bed-ward.model.js';
 export class AdmissionsService {
     async admitPatient(input) {
         const hid = input.hospitalId && input.hospitalId !== 'undefined' ? (Types.ObjectId.isValid(input.hospitalId) ? new Types.ObjectId(input.hospitalId) : input.hospitalId) : new Types.ObjectId('650000000000000000000001');
@@ -122,6 +124,9 @@ export class AdmissionsService {
         return updated;
     }
     async dischargePatient(admissionId, hospitalId, input) {
+        const admission = await InpatientAdmissionModel.findOne({ _id: admissionId, status: AdmissionStatus.ADMITTED }).exec();
+        if (!admission)
+            return null;
         const updated = await InpatientAdmissionModel.findOneAndUpdate({ _id: admissionId, status: AdmissionStatus.ADMITTED }, {
             $set: {
                 status: AdmissionStatus.DISCHARGED,
@@ -129,6 +134,21 @@ export class AdmissionsService {
                 dischargeSummary: input.dischargeSummary,
             },
         }, { new: true }).exec();
+        if (admission.bedNumber && admission.wardId) {
+            try {
+                const bed = await BedModel.findOne({
+                    hospitalId: Types.ObjectId.isValid(hospitalId) ? new Types.ObjectId(hospitalId) : hospitalId,
+                    wardId: Types.ObjectId.isValid(String(admission.wardId)) ? new Types.ObjectId(String(admission.wardId)) : { $exists: true },
+                    bedNumber: admission.bedNumber.trim().toUpperCase(),
+                }).exec();
+                if (bed) {
+                    await bedWardService.releaseAssignment(String(bed._id), hospitalId, hospitalId, 'Patient discharged.');
+                }
+            }
+            catch (err) {
+                // Fallback
+            }
+        }
         return updated;
     }
 }

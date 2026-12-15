@@ -11,6 +11,7 @@ import {
 import { publishEhrResource } from '../patient/ehr.publisher.js';
 import { bedWardService } from '../bed-ward/bed-ward.service.js';
 import { BedStatus } from '../bed-ward/bed-ward.types.js';
+import { BedModel } from '../bed-ward/bed-ward.model.js';
 
 export class AdmissionsService {
   public async admitPatient(input: CreateAdmissionInput): Promise<IInpatientAdmissionDocument> {
@@ -164,6 +165,9 @@ export class AdmissionsService {
     hospitalId: string,
     input: DischargePatientInput
   ): Promise<IInpatientAdmissionDocument | null> {
+    const admission = await InpatientAdmissionModel.findOne({ _id: admissionId, status: AdmissionStatus.ADMITTED }).exec();
+    if (!admission) return null;
+
     const updated = await InpatientAdmissionModel.findOneAndUpdate(
       { _id: admissionId, status: AdmissionStatus.ADMITTED },
       {
@@ -175,6 +179,21 @@ export class AdmissionsService {
       },
       { new: true }
     ).exec();
+
+    if (admission.bedNumber && admission.wardId) {
+      try {
+        const bed = await BedModel.findOne({
+          hospitalId: Types.ObjectId.isValid(hospitalId) ? new Types.ObjectId(hospitalId) : hospitalId,
+          wardId: Types.ObjectId.isValid(String(admission.wardId)) ? new Types.ObjectId(String(admission.wardId)) : { $exists: true },
+          bedNumber: admission.bedNumber.trim().toUpperCase(),
+        }).exec();
+        if (bed) {
+          await bedWardService.releaseAssignment(String(bed._id), hospitalId, hospitalId, 'Patient discharged.');
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
 
     return updated;
   }
