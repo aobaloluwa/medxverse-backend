@@ -83,6 +83,7 @@ router.patch('/:id/report/critical-result', (req, res, next) => radiologyControl
  */
 router.post('/:id/billing/capture', (req, res, next) => radiologyController.captureBilling(req, res, next));
 router.patch('/:id/ai-analysis', (req, res, next) => radiologyController.updateAIAnalysis(req, res, next));
+router.post('/:id/ai-interpret', (req, res, next) => radiologyController.aiInterpret(req, res, next));
 /*
 |--------------------------------------------------------------------------
 | Cancellation

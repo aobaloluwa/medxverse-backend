@@ -266,6 +266,7 @@ export interface AIAnalysis {
   priority?: AIStudyPriority;
   confidence?: number;
   findings?: string[];
+  impression?: string;
   measurements?: Record<string, number>;
   recommendations?: string[];
   qualityPassed?: boolean;

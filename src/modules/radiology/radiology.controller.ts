@@ -861,6 +861,26 @@ export class RadiologyController {
     }
   }
 
+  public async aiInterpret(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      const result = await radiologyService.aiInterpret(
+        req.params.id,
+        authReq.user.hospitalId
+      );
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public async updateAIAnalysis(
     req: Request,
     res: Response,

@@ -298,6 +298,16 @@ router.patch(
     )
 );
 
+router.post(
+  '/:id/ai-interpret',
+  (req, res, next) =>
+    radiologyController.aiInterpret(
+      req,
+      res,
+      next
+    )
+);
+
 /*
 |--------------------------------------------------------------------------
 | Cancellation
