@@ -49,6 +49,7 @@ import dialysisRoutes from '../modules/dialysis/dialysis.routes.js';
 import physiotherapyRoutes from '../modules/physiotherapy/physiotherapy.routes.js';
 import cssdRoutes from '../modules/cssd/cssd.routes.js';
 import overviewRoutes from '../modules/overview/overview.routes.js';
+import departmentRoutes from '../modules/department/department.routes.js';
 // hmo portal
 import hmsDashboardRoutes from '../modules/hms-dashboard/hms-dashboard.routes.js';
 import preAuthorizationRoutes from '../modules/pre-authorizations/pre-authorizations.routes.js';
@@ -82,6 +83,7 @@ v1Router.use('/patient-assignments', patientAssignmentRoutes);
 v1Router.use('/dashboard', dashboardRoutes);
 v1Router.use('/patients', patientRoutes);
 v1Router.use('/appointments', appointmentRoutes);
+v1Router.use('/departments', departmentRoutes);
 v1Router.use('/outpatients', outpatientRoutes);
 v1Router.use('/emergency', emergencyRoutes);
 v1Router.use('/bed-ward', bedWardRoutes);
