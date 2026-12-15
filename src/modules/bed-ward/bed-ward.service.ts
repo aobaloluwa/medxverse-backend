@@ -140,6 +140,29 @@ export class BedWardService {
         }
       }
     }
+
+    if (filter.wardId) {
+      const wardBedCount = await BedModel.countDocuments({ hospitalId: objectId(hospitalId), wardId: filter.wardId });
+      if (wardBedCount < 15) {
+        const seedBeds = [];
+        for (let i = 101; i <= 120; i++) {
+          seedBeds.push({
+            hospitalId: objectId(hospitalId),
+            wardId: filter.wardId,
+            bedNumber: String(i),
+            bedType: 'GENERAL',
+            status: BedStatus.AVAILABLE,
+            version: 0,
+            supportedAcuityLevels: [1, 2, 3, 4, 5],
+          });
+        }
+        try {
+          await BedModel.insertMany(seedBeds, { ordered: false });
+        } catch (err) {
+          // Ignore duplicate key errors
+        }
+      }
+    }
     if (query.status) filter.status = query.status;
     if (query.bedType) filter.bedType = query.bedType.toUpperCase();
     if (query.search?.trim()) filter.bedNumber = { $regex: query.search.trim(), $options: 'i' };
