@@ -1,4 +1,4 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IDepartment extends Document {
   hospitalId: Types.ObjectId;
@@ -20,4 +20,4 @@ const departmentSchema = new Schema<IDepartment>({
 
 departmentSchema.index({ hospitalId: 1, name: 1 }, { unique: true });
 
-export const DepartmentModel = model<IDepartment>('Department', departmentSchema);
+export const DepartmentModel = mongoose.models.Department || mongoose.model<IDepartment>('Department', departmentSchema);

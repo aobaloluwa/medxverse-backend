@@ -1,4 +1,4 @@
-import { Schema, model } from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 const departmentSchema = new Schema({
     hospitalId: { type: Schema.Types.ObjectId, required: true, index: true },
     name: { type: String, required: true, trim: true },
@@ -7,4 +7,4 @@ const departmentSchema = new Schema({
     isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 departmentSchema.index({ hospitalId: 1, name: 1 }, { unique: true });
-export const DepartmentModel = model('Department', departmentSchema);
+export const DepartmentModel = mongoose.models.Department || mongoose.model('Department', departmentSchema);
