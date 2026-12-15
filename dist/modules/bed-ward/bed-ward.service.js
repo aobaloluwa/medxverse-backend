@@ -91,8 +91,23 @@ export class BedWardService {
         const page = Math.max(1, Number(query.page) || 1);
         const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
         const filter = { hospitalId: objectId(hospitalId) };
-        if (query.wardId)
-            filter.wardId = objectId(query.wardId);
+        if (query.wardId) {
+            if (Types.ObjectId.isValid(query.wardId)) {
+                filter.wardId = objectId(query.wardId);
+            }
+            else {
+                const ward = await WardModel.findOne({
+                    hospitalId: objectId(hospitalId),
+                    $or: [
+                        { code: new RegExp(`^${query.wardId.trim()}$`, 'i') },
+                        { name: new RegExp(`^${query.wardId.trim()}$`, 'i') }
+                    ]
+                }).exec();
+                if (ward) {
+                    filter.wardId = ward._id;
+                }
+            }
+        }
         if (query.status)
             filter.status = query.status;
         if (query.bedType)
