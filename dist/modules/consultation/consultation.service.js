@@ -11,13 +11,35 @@ export class ConsultationService {
             appointmentId: dto.appointmentId ? new Types.ObjectId(dto.appointmentId) : undefined,
             encounterType: dto.encounterType,
             chiefComplaint: dto.chiefComplaint,
+            visitType: dto.visitType,
+            encounterNumber: dto.encounterNumber,
+            paymentStatus: dto.paymentStatus,
+            consultingDoctor: dto.consultingDoctor,
+            referringDoctor: dto.referringDoctor,
+            triage: dto.triage,
+            hpc: dto.hpc,
             historyOfPresentIllness: dto.historyOfPresentIllness,
+            medicalHistory: dto.medicalHistory,
             physicalExamination: dto.physicalExamination,
-            diagnoses: dto.diagnoses || [],
+            provisionalDiagnoses: dto.provisionalDiagnoses || [],
+            differentialDiagnoses: dto.differentialDiagnoses || [],
+            investigations: dto.investigations || [],
+            finalDiagnosis: dto.finalDiagnosis,
             treatmentPlan: dto.treatmentPlan,
             prescriptions: dto.prescriptions || [],
-            labOrders: dto.labOrders || [],
+            nonPharmacological: dto.nonPharmacological,
+            proceduresAndInterventions: dto.proceduresAndInterventions,
+            referrals: dto.referrals,
+            counsellingNotes: dto.counsellingNotes,
             followUpDate: dto.followUpDate ? new Date(dto.followUpDate) : undefined,
+            followUpDepartment: dto.followUpDepartment,
+            clinicalDisposition: dto.clinicalDisposition,
+            doctorName: dto.doctorName,
+            doctorDesignation: dto.doctorDesignation,
+            doctorRegistrationNumber: dto.doctorRegistrationNumber,
+            digitalSignature: dto.digitalSignature,
+            status: ConsultationStatus.COMPLETED,
+            completedAt: new Date(),
         });
         await publishEhrResource({
             hospitalId,
@@ -35,16 +57,19 @@ export class ConsultationService {
                 class: 'AMB',
                 type: { coding: [{ system: 'LOCAL', code: consultation.encounterType, display: consultation.encounterType }] },
                 reason: consultation.chiefComplaint,
-                historyOfPresentIllness: consultation.historyOfPresentIllness,
+                hpc: consultation.hpc,
+                medicalHistory: consultation.medicalHistory,
                 physicalExamination: consultation.physicalExamination,
-                diagnosis: consultation.diagnoses,
+                provisionalDiagnoses: consultation.provisionalDiagnoses,
+                differentialDiagnoses: consultation.differentialDiagnoses,
+                investigations: consultation.investigations,
+                finalDiagnosis: consultation.finalDiagnosis,
                 treatmentPlan: consultation.treatmentPlan,
                 prescriptions: consultation.prescriptions,
-                labOrders: consultation.labOrders,
                 followUpDate: consultation.followUpDate,
                 sourceConsultationId: consultation._id.toString(),
             },
-            reason: 'Consultation published to Unified EHR.',
+            reason: 'Complete clinical consultation published to Unified EHR.',
         });
         return consultation.populate([
             { path: 'patientId', select: 'firstName lastName mrn dateOfBirth gender bloodGroup genotype' },
@@ -103,21 +128,8 @@ export class ConsultationService {
     }
     static async updateConsultation(hospitalId, consultationId, dto) {
         const consultation = await this.getConsultationById(hospitalId, consultationId);
-        if (dto.chiefComplaint !== undefined)
-            consultation.chiefComplaint = dto.chiefComplaint;
-        if (dto.historyOfPresentIllness !== undefined)
-            consultation.historyOfPresentIllness = dto.historyOfPresentIllness;
-        if (dto.physicalExamination !== undefined)
-            consultation.physicalExamination = dto.physicalExamination;
-        if (dto.diagnoses !== undefined)
-            consultation.diagnoses = dto.diagnoses;
-        if (dto.treatmentPlan !== undefined)
-            consultation.treatmentPlan = dto.treatmentPlan;
-        if (dto.prescriptions !== undefined)
-            consultation.prescriptions = dto.prescriptions;
-        if (dto.labOrders !== undefined)
-            consultation.labOrders = dto.labOrders;
-        if (dto.followUpDate !== undefined)
+        Object.assign(consultation, dto);
+        if (dto.followUpDate)
             consultation.followUpDate = new Date(dto.followUpDate);
         if (dto.status !== undefined) {
             consultation.status = dto.status;
@@ -126,31 +138,6 @@ export class ConsultationService {
             }
         }
         await consultation.save();
-        await publishEhrResource({
-            hospitalId,
-            patientId: consultation.patientId.toString(),
-            actorId: consultation.doctorId.toString(),
-            role: 'DOCTOR',
-            resourceType: 'Encounter',
-            resourceId: consultation._id.toString(),
-            status: consultation.status,
-            department: 'Consultation',
-            resource: {
-                resourceType: 'Encounter',
-                id: consultation._id.toString(),
-                status: consultation.status,
-                type: { coding: [{ system: 'LOCAL', code: consultation.encounterType, display: consultation.encounterType }] },
-                reason: consultation.chiefComplaint,
-                historyOfPresentIllness: consultation.historyOfPresentIllness,
-                physicalExamination: consultation.physicalExamination,
-                diagnosis: consultation.diagnoses,
-                treatmentPlan: consultation.treatmentPlan,
-                prescriptions: consultation.prescriptions,
-                labOrders: consultation.labOrders,
-                followUpDate: consultation.followUpDate,
-            },
-            reason: 'Updated consultation published to Unified EHR.',
-        });
         return consultation;
     }
 }
